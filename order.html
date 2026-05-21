@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pesan — Rax Pâtisserie</title>
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div class="nav-logo">Rax <span>Pâtisserie</span></div>
+  <ul class="nav-links">
+    <li><a href="index.html">Beranda</a></li>
+    <li><a href="about.html">Tentang Kami</a></li>
+    <li><a href="order.html" class="active">Pesan</a></li>
+    <li><a href="reviews.html">Ulasan</a></li>
+  </ul>
+  <button class="nav-cart-btn" onclick="openCart()">
+    🛒 Keranjang
+    <span class="cart-badge" id="cartCount">0</span>
+  </button>
+</nav>
+
+<!-- HERO -->
+<section class="order-hero">
+  <span class="section-label">Menu Kami</span>
+  <h1>Pilih Favoritmu 🥐</h1>
+  <p>Pastry, minuman, dan snack ringan siap mengobati rasa laparmu!</p>
+</section>
+
+<!-- MENU TABS + GRID -->
+<section class="menu-section">
+  <div class="menu-tabs">
+    <button class="menu-tab active" onclick="filterMenu('semua', this)">Semua</button>
+    <button class="menu-tab" onclick="filterMenu('pastry', this)">🥐 Pastry</button>
+    <button class="menu-tab" onclick="filterMenu('minuman', this)">🧋 Minuman</button>
+    <button class="menu-tab" onclick="filterMenu('snack', this)">🍪 Snack</button>
+  </div>
+
+  <div class="menu-grid" id="menuGrid"></div>
+</section>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" onclick="closeCart()"></div>
+
+<!-- CART SIDEBAR -->
+<div class="cart-sidebar" id="cartSidebar">
+  <div class="cart-sidebar-head">
+    <h3>🛒 Keranjang</h3>
+    <button class="close-btn" onclick="closeCart()">✕</button>
+  </div>
+  <div class="cart-body" id="cartBody">
+    <div class="cart-empty">
+      <div class="ce-icon">🛒</div>
+      <p>Belum ada yang dipilih nih.<br/>Yuk tambah menu!</p>
+    </div>
+  </div>
+  <div class="cart-foot">
+    <div class="cart-total-row">
+      <span>Total</span>
+      <span id="cartTotal">Rp 0</span>
+    </div>
+    <button class="btn btn-primary" style="width:100%;" id="checkoutBtn" onclick="openCheckout()" disabled>
+      Lanjut Checkout →
+    </button>
+  </div>
+</div>
+
+<!-- CHECKOUT MODAL -->
+<div class="modal-wrap" id="checkoutModal">
+  <div class="modal-box" id="checkoutBox">
+    <h2>📋 Form Checkout</h2>
+    <p class="modal-sub">Isi data pengirimanmu dengan benar ya!</p>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Nama Lengkap *</label>
+        <input type="text" id="nama" placeholder="Nama kamu"/>
+      </div>
+      <div class="form-group">
+        <label>No. HP *</label>
+        <input type="text" id="hp" placeholder="08xx-xxxx-xxxx"/>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Alamat Pengiriman *</label>
+      <textarea id="alamat" placeholder="Jalan, RT/RW, Kelurahan, Kecamatan..."></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label>Kota *</label>
+        <input type="text" id="kota" placeholder="Kota / Kabupaten"/>
+      </div>
+      <div class="form-group">
+        <label>Kode Pos</label>
+        <input type="text" id="kodepos" placeholder="12345"/>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Metode Pembayaran *</label>
+      <select id="bayar">
+        <option value="">-- Pilih Metode --</option>
+        <option>Transfer Bank (BCA)</option>
+        <option>Transfer Bank (Mandiri)</option>
+        <option>QRIS / GoPay / OVO</option>
+        <option>Bayar di Tempat (COD)</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Catatan (opsional)</label>
+      <input type="text" id="catatan" placeholder="Contoh: jangan terlalu manis, dll."/>
+    </div>
+
+    <div class="order-summary-box">
+      <h4>📦 Ringkasan Pesanan</h4>
+      <div id="summaryItems"></div>
+      <div class="os-total">
+        <span>Total Bayar</span>
+        <span id="summaryTotal">Rp 0</span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" style="width:100%;" onclick="submitOrder()">
+      ✅ Pesan Sekarang!
+    </button>
+    <p style="text-align:center; margin-top:12px; font-size:0.85rem; color:var(--grey); cursor:pointer;" onclick="closeCheckout()">
+      ← Kembali ke Keranjang
+    </p>
+  </div>
+
+  <!-- SUCCESS STATE -->
+  <div class="modal-box success-state" id="successBox" style="display:none;">
+    <div class="s-icon">🎉</div>
+    <h2>Pesanan Masuk!</h2>
+    <p>
+      Terima kasih sudah pesan di <strong>Rax Pâtisserie</strong>!<br/>
+      Kami akan segera memproses pesananmu.
+    </p>
+    <button class="btn btn-primary" onclick="resetAll()">Kembali Belanja</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const products = [
+    // PASTRY
+    { id:1,  emoji:"🥐", name:"Croissant Klasik",    cat:"pastry",  desc:"Croissant renyah berlapis dengan mentega premium.",   price:22000 },
+    { id:2,  emoji:"🥧", name:"Cinnamon Roll",       cat:"pastry",  desc:"Roti gulung kayu manis dengan glazing krim susu.",    price:28000 },
+    { id:3,  emoji:"🍰", name:"Mille Crepes",        cat:"pastry",  desc:"Kue lapis crepes tipis dengan krim vanilla lembut.",  price:35000 },
+    { id:4,  emoji:"🧁", name:"Cupcake Cokelat",     cat:"pastry",  desc:"Cupcake lembut dengan frosting cokelat ganache.",     price:25000 },
+    { id:5,  emoji:"🥐", name:"Danish Pastry",       cat:"pastry",  desc:"Pastry Denmark isi stroberi & krim kental.",          price:26000 },
+    { id:6,  emoji:"🍩", name:"Donut Glazed",        cat:"pastry",  desc:"Donat empuk berlapis gula warna-warni.",              price:18000 },
+    // MINUMAN
+    { id:7,  emoji:"🧋", name:"Boba Milk Tea",       cat:"minuman", desc:"Milk tea manis dengan boba kenyal, pilih level gula.", price:23000 },
+    { id:8,  emoji:"🍵", name:"Matcha Latte",        cat:"minuman", desc:"Latte matcha Jepang premium dingin atau panas.",       price:27000 },
+    { id:9,  emoji:"☕", name:"Kopi Susu Aren",      cat:"minuman", desc:"Kopi susu dengan gula aren asli yang legit.",          price:22000 },
+    { id:10, emoji:"🥤", name:"Strawberry Smoothie", cat:"minuman", desc:"Smoothie stroberi segar tanpa pemanis buatan.",        price:25000 },
+    { id:11, emoji:"🍋", name:"Lemon Tea Segar",     cat:"minuman", desc:"Teh lemon dingin dengan madu asli pilihan.",           price:18000 },
+    { id:12, emoji:"🧃", name:"Jus Alpukat",         cat:"minuman", desc:"Jus alpukat creamy dengan susu dan sedikit madu.",     price:20000 },
+    // SNACK
+    { id:13, emoji:"🍪", name:"Cookies Box (6 pcs)", cat:"snack",   desc:"Cookies crispy pilihan rasa cokelat & vanilla.",       price:32000 },
+    { id:14, emoji:"🌈", name:"Macaron (4 pcs)",     cat:"snack",   desc:"Macaron Prancis lembut aneka rasa pastel.",            price:38000 },
+    { id:15, emoji:"🫐", name:"Blueberry Muffin",    cat:"snack",   desc:"Muffin lembut isi blueberry segar yang meletup.",      price:24000 },
+    { id:16, emoji:"🍫", name:"Brownies Fudgy",      cat:"snack",   desc:"Brownies cokelat pekat dan chewy banget.",             price:29000 },
+  ];
+
+  let cart = [];
+  let currentFilter = 'semua';
+
+  // ===== RENDER MENU =====
+  function renderMenu() {
+    const grid = document.getElementById('menuGrid');
+    const filtered = currentFilter === 'semua'
+      ? products
+      : products.filter(p => p.cat === currentFilter);
+
+    grid.innerHTML = filtered.map(p => `
+      <div class="menu-card">
+        <div class="mc-img">${p.emoji}</div>
+        <div class="mc-body">
+          <div class="mc-cat">${p.cat}</div>
+          <div class="mc-name">${p.name}</div>
+          <div class="mc-desc">${p.desc}</div>
+          <div class="mc-footer">
+            <span class="mc-price">Rp ${p.price.toLocaleString('id-ID')}</span>
+            <button class="add-to-cart" onclick="addToCart(${p.id})">+ Tambah</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function filterMenu(cat, btn) {
+    currentFilter = cat;
+    document.querySelectorAll('.menu-tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderMenu();
+  }
+
+  // ===== CART =====
+  function addToCart(id) {
+    const p = products.find(x => x.id === id);
+    const exist = cart.find(x => x.id === id);
+    if (exist) exist.qty++;
+    else cart.push({ ...p, qty: 1 });
+    updateCartUI();
+    showToast(`${p.emoji} ${p.name} ditambahkan!`);
+  }
+
+  function changeQty(id, delta) {
+    const item = cart.find(x => x.id === id);
+    if (!item) return;
+    item.qty += delta;
+    if (item.qty <= 0) cart = cart.filter(x => x.id !== id);
+    updateCartUI();
+  }
+
+  function getTotal() {
+    return cart.reduce((s, c) => s + c.price * c.qty, 0);
+  }
+
+  function updateCartUI() {
+    const total  = getTotal();
+    const count  = cart.reduce((s, c) => s + c.qty, 0);
+
+    document.getElementById('cartCount').textContent = count;
+    document.getElementById('cartTotal').textContent = `Rp ${total.toLocaleString('id-ID')}`;
+    document.getElementById('checkoutBtn').disabled = cart.length === 0;
+
+    const body = document.getElementById('cartBody');
+    if (cart.length === 0) {
+      body.innerHTML = `<div class="cart-empty"><div class="ce-icon">🛒</div><p>Belum ada yang dipilih nih.<br/>Yuk tambah menu!</p></div>`;
+    } else {
+      body.innerHTML = cart.map(c => `
+        <div class="cart-item-row">
+          <div class="ci-emoji">${c.emoji}</div>
+          <div class="ci-info">
+            <div class="ci-name">${c.name}</div>
+            <div class="ci-price">Rp ${(c.price * c.qty).toLocaleString('id-ID')}</div>
+          </div>
+          <div class="qty-ctrl">
+            <button class="qty-btn minus" onclick="changeQty(${c.id}, -1)">−</button>
+            <span class="qty-num">${c.qty}</span>
+            <button class="qty-btn plus"  onclick="changeQty(${c.id},  1)">+</button>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  function openCart() {
+    document.getElementById('cartSidebar').classList.add('open');
+    document.getElementById('overlay').classList.add('active');
+  }
+
+  function closeCart() {
+    document.getElementById('cartSidebar').classList.remove('open');
+    document.getElementById('overlay').classList.remove('active');
+  }
+
+  // ===== CHECKOUT =====
+  function openCheckout() {
+    closeCart();
+    document.getElementById('summaryItems').innerHTML = cart.map(c => `
+      <div class="os-item">
+        <span>${c.emoji} ${c.name} x${c.qty}</span>
+        <span>Rp ${(c.price * c.qty).toLocaleString('id-ID')}</span>
+      </div>
+    `).join('');
+    document.getElementById('summaryTotal').textContent = `Rp ${getTotal().toLocaleString('id-ID')}`;
+    document.getElementById('checkoutBox').style.display = '';
+    document.getElementById('successBox').style.display  = 'none';
+    document.getElementById('checkoutModal').classList.add('active');
+  }
+
+  function closeCheckout() {
+    document.getElementById('checkoutModal').classList.remove('active');
+    openCart();
+  }
+
+  function submitOrder() {
+    const nama  = document.getElementById('nama').value.trim();
+    const hp    = document.getElementById('hp').value.trim();
+    const alamat = document.getElementById('alamat').value.trim();
+    const kota  = document.getElementById('kota').value.trim();
+    const bayar = document.getElementById('bayar').value;
+    if (!nama || !hp || !alamat || !kota || !bayar) {
+      showToast('⚠️ Lengkapi semua field yang wajib ya!');
+      return;
+    }
+    document.getElementById('checkoutBox').style.display = 'none';
+    document.getElementById('successBox').style.display  = '';
+  }
+
+  function resetAll() {
+    cart = [];
+    updateCartUI();
+    document.getElementById('checkoutModal').classList.remove('active');
+    ['nama','hp','alamat','kota','kodepos','catatan'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('bayar').value = '';
+  }
+
+  // ===== TOAST =====
+  let toastTimer;
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  renderMenu();
+</script>
+</body>
+</html>
